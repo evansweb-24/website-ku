@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TokoKita E-Commerce</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    };
+  </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-white transition-colors">
+
+  <!-- Navbar -->
+  <nav class="bg-white dark:bg-gray-800 shadow-md p-4 flex justify-between items-center sticky top-0 z-10">
+    <h1 class="text-xl font-bold">🛍️ TokoKita</h1>
+    <input type="text" id="searchInput" placeholder="Cari produk..." class="border rounded-md px-3 py-1 text-sm" />
+    <div class="space-x-4 flex items-center">
+      <select id="categoryFilter" class="border px-2 py-1 rounded text-sm">
+        <option value="">Semua</option>
+        <option value="Pakaian">Pakaian</option>
+        <option value="Aksesoris">Aksesoris</option>
+        <option value="Dekorasi">Dekorasi</option>
+      </select>
+      <button onclick="toggleDarkMode()" class="text-sm">🌓</button>
+      <button onclick="toggleCart()" class="text-blue-600 font-semibold">Keranjang (<span id="cartCount">0</span>)</button>
+      <button onclick="toggleLogin()" class="text-gray-700 dark:text-white font-medium">Login</button>
+    </div>
+  </nav>
+
+  <!-- Login Modal -->
+  <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 hidden justify-center items-center z-20">
+    <div class="bg-white dark:bg-gray-800 w-full max-w-sm rounded-lg p-6 shadow-lg">
+      <h2 class="text-xl font-bold mb-4">🔐 Login</h2>
+      <input id="loginEmail" type="email" placeholder="Email" class="w-full mb-2 px-3 py-2 border rounded text-black" />
+      <input id="loginPassword" type="password" placeholder="Password" class="w-full mb-4 px-3 py-2 border rounded text-black" />
+      <button onclick="login()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full">Login</button>
+      <button onclick="toggleLogin()" class="mt-2 text-sm text-gray-600 hover:underline">Batal</button>
+    </div>
+  </div>
+
+  <!-- Produk -->
+  <main id="produk" class="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <!-- Produk akan dirender oleh JavaScript -->
+  </main>
+
+  <!-- Keranjang Modal -->
+  <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 hidden justify-center items-center z-30">
+    <div class="bg-white dark:bg-gray-800 w-full max-w-lg rounded-lg p-6 shadow-lg overflow-y-auto max-h-[90vh]">
+      <h2 class="text-2xl font-bold mb-4">🛒 Keranjang</h2>
+      <ul id="cartItems" class="mb-4 divide-y max-h-64 overflow-y-auto"></ul>
+      <p class="mb-4">Total: <span id="cartTotal" class="font-bold">Rp0</span></p>
+
+      <!-- Form Checkout -->
+      <h3 class="text-lg font-semibold mb-2">Form Pembayaran</h3>
+      <input type="text" id="checkoutName" placeholder="Nama" class="w-full mb-2 px-3 py-2 border rounded text-black" />
+      <input type="text" id="checkoutAddress" placeholder="Alamat" class="w-full mb-2 px-3 py-2 border rounded text-black" />
+      <input type="text" id="checkoutCard" placeholder="Nomor Kartu" class="w-full mb-4 px-3 py-2 border rounded text-black" />
+
+      <button onclick="checkout()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full">Bayar</button>
+      <button onclick="toggleCart()" class="mt-2 text-sm text-gray-500 hover:underline w-full">Tutup</button>
+    </div>
+  </div>
+
+  <script>
+    // Dark mode toggle
+    let isDark = true;
+    function toggleDarkMode() {
+      isDark = !isDark;
+      document.documentElement.classList.toggle("dark", isDark);
+    }
+
+    // Login modal toggle and login logic
+    let currentUser = null;
+    function toggleLogin() {
+      document.getElementById("loginModal").classList.toggle("hidden");
+    }
+    function login() {
+      const email = document.getElementById("loginEmail").value;
+      const password = document.getElementById("loginPassword").value;
+      if (email === "guest@tokokita.com" && password === "123456") {
+        currentUser = { name: "Guest", email };
+        alert("Login berhasil!");
+        toggleLogin();
+      } else {
+        alert("Email atau password salah!");
+      }
+    }
+
+    // Produk data
+    const products = [
+      {
+        id: 1,
+        name: "Kaos Anime",
+        price: 100000,
+        category: "Pakaian",
+        image: "https://via.placeholder.com/300x200?text=Kaos+Anime",
+        reviews: [5, 4, 4],
+      },
+      {
+        id: 2,
+        name: "Hoodie One Piece",
+        price: 250000,
+        category: "Pakaian",
+        image: "https://via.placeholder.com/300x200?text=Hoodie+OP",
+        reviews: [5, 5, 5, 4],
+      },
+      {
+        id: 3,
+        name: "Gantungan Kunci Naruto",
+        price: 50000,
+        category: "Aksesoris",
+        image: "https://via.placeholder.com/300x200?text=Gantungan+Naruto",
+        reviews: [4, 3],
+      },
+      {
+        id: 4,
+        name: "Poster AOT",
+        price: 75000,
+        category: "Dekorasi",
+        image: "https://via.placeholder.com/300x200?text=Poster+AOT",
+        reviews: [5],
+      },
+    ];
+
+    // Keranjang localStorage
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    // Render produk ke halaman
+    const productList = document.getElementById("produk");
+    function renderProducts(filterText = "", filterCategory = "") {
+      productList.innerHTML = "";
+      const filtered = products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(filterText.toLowerCase()) &&
+          (filterCategory === "" || p.category === filterCategory)
+      );
+
+      filtered.forEach((product) => {
+        const avgRating =
+          product.reviews.reduce((a, b) => a + b, 0) / product.reviews.length || 0;
+
+        const div = document.createElement("div");
+        div.className = "bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col";
+        div.innerHTML = `
+          <img src="${product.image}" alt="${product.name}" class="w-full h-40 object-cover mb-2 rounded" />
+          <h3 class="font-bold text-lg mb-1">${product.name}</h3>
+          <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Kategori: ${product.category}</p>
+          <p class="mb-1 font-semibold">Rp${product.price.toLocaleString()}</p>
+          <p class="text-yellow-400 mb-2">Rating: ${avgRating.toFixed(1)} ⭐</p>
+          <button onclick="addToCart(${product.id})" class="mt-auto bg-blue-600 text-white py-1 px-3 rounded hover:bg-blue-700">
+            Tambah ke Keranjang
+          </button>
+        `;
+        productList.appendChild(div);
+      });
+    }
+
+    // Tambah ke keranjang dan update UI
+    function addToCart(productId) {
+      const product = products.find((p) => p.id === productId);
+      cart.push(product);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      document.getElementById("cartCount").innerText = cart.length;
+    }
+
+    // Filter & search events
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const category = document.getElementById("categoryFilter").value;
+      renderProducts(e.target.value, category);
+    });
+
+    document.getElementById("categoryFilter").addEventListener("change", (e) => {
+      const keyword = document.getElementById("searchInput").value;
+      renderProducts(keyword, e.target.value);
+    });
+
+    // Render awal
+    renderProducts();
+    updateCartUI();
+
+    // Keranjang modal
+    function toggleCart() {
+      const modal = document.getElementById("cartModal");
+      modal.classList.toggle("hidden");
+      if (!modal.classList.contains("hidden")) {
+        renderCartItems();
+      }
+    }
+
+    function renderCartItems() {
+      const list = document.getElementById("cartItems");
+      list.innerHTML = "";
+      let total = 0;
+      cart.forEach((item, index) => {
+        total += item.price;
+        const li = document.createElement("li");
+        li.className = "py-2 flex justify-between items-center";
+        li.innerHTML = `
+          <div>
+            <p class="font-semibold">${item.name}</p>
+            <p class="text-sm text-gray-500">Rp${item.price.toLocaleString()}</p>
+          </div>
+          <button onclick="removeFromCart(${index})" class="text-red-500 hover:underline text-sm">Hapus</button>
+        `;
+        list.appendChild(li);
+      });
+      document.getElementById("cartTotal").innerText = "Rp" + total.toLocaleString();
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCartItems();
+      updateCartUI();
+    }
+
+    // Checkout simulasi
+    function checkout() {
+      if (cart.length === 0) return alert("Keranjang kosong!");
+      const name = document.getElementById("checkoutName").value;
+      const address = document.getElementById("checkoutAddress").value;
+      const card = document.getElementById("checkoutCard").value;
+
+      if (!name || !address || !card) {
+        return alert("Isi semua data checkout!");
+      }
+
+      const total = cart.reduce((sum, item) => sum + item.price, 0);
+      alert(`Pembayaran berhasil!\nTerima kasih ${name}!\nTotal: Rp${total.toLocaleString()}`);
+
+      // Reset keranjang
+      cart = [];
+      localStorage.removeItem("cart");
+      updateCartUI();
+      toggleCart();
+
+      // Reset form
+      document.getElementById("checkoutName").value = "";
+      document.getElementById("checkoutAddress").value = "";
+      document.getElementById("checkoutCard").value = "";
+    }
+  </script>
+</body>
+</html>
